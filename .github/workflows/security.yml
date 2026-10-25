@@ -1,0 +1,38 @@
+name: Security Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  security-scan:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Run Gitleaks (secret scanning)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install backend dependencies
+        working-directory: ./BE
+        run: npm install
+
+      - name: Run npm audit (dependency scanning)
+        working-directory: ./BE
+        run: npm audit --audit-level=high
+
+      - name: Run Semgrep (static analysis)
+        uses: semgrep/semgrep-action@v1
+        with:
+          config: auto
